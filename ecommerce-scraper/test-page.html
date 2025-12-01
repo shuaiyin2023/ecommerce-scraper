@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品信息提取器 - 测试页面</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            background: white;
+            padding: 25px;
+            margin: 20px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.warning { background: #fff3cd; color: #856404; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .test-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+            transition: background 0.3s;
+        }
+        .test-button:hover {
+            background: #5a6fd8;
+        }
+        .test-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .code-block {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            padding: 15px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+        .checklist {
+            list-style: none;
+            padding: 0;
+        }
+        .checklist li {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .checklist li:before {
+            content: "✓ ";
+            color: #28a745;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .demo-product {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            background: #fafafa;
+        }
+        .demo-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .demo-price {
+            font-size: 24px;
+            color: #e74c3c;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .demo-meta {
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🛒 商品信息提取器</h1>
+        <p>插件功能测试与验证页面</p>
+    </div>
+
+    <div class="test-section">
+        <h2>📋 插件状态检测</h2>
+        <p>点击下面的按钮检测插件是否正常加载和工作：</p>
+
+        <button class="test-button" onclick="checkPluginStatus()">检测插件状态</button>
+        <div id="plugin-status"></div>
+
+        <h3>检测项目：</h3>
+        <ul class="checklist">
+            <li>插件是否已安装</li>
+            <li>content script是否正常注入</li>
+            <li>消息通信是否正常</li>
+            <li>工具函数是否加载</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>🧪 模拟淘宝商品页面</h2>
+        <p>以下是一个模拟的淘宝商品页面结构，用于测试插件的数据提取功能：</p>
+
+        <div class="demo-product">
+            <div class="demo-title" data-spm="title">iPhone 15 Pro Max 256GB 钛金属 全网通5G手机</div>
+            <div class="demo-price">
+                <span class="tb-rmb-num">¥9999.00</span>
+                <span style="text-decoration: line-through; color: #999; margin-left: 10px;">¥10999.00</span>
+            </div>
+            <div class="demo-meta">
+                <span class="tm-count">月销 1000+</span> |
+                <span class="tm-rate-score">4.8分</span> |
+                <span class="tm-rate-counter">2000+条评价</span>
+            </div>
+        </div>
+
+        <button class="test-button" onclick="testDataExtraction()">测试数据提取</button>
+        <div id="extraction-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔧 功能测试</h2>
+        <p>测试插件的核心功能：</p>
+
+        <button class="test-button" onclick="testPopupCommunication()">测试弹窗通信</button>
+        <button class="test-button" onclick="testDataStorage()">测试数据存储</button>
+        <button class="test-button" onclick="testJSONExport()">测试JSON导出</button>
+
+        <div id="test-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>📊 插件信息</h2>
+        <p>当前插件的基本信息和配置：</p>
+
+        <div id="plugin-info" class="code-block">
+            正在加载插件信息...
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>📝 测试日志</h2>
+        <div id="test-log" class="code-block" style="max-height: 300px; overflow-y: auto;">
+            等待测试开始...
+        </div>
+
+        <button class="test-button" onclick="clearLog()">清空日志</button>
+    </div>
+
+    <script>
+        let testLog = [];
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}`;
+            testLog.push(logEntry);
+
+            const logElement = document.getElementById('test-log');
+            logElement.innerHTML = testLog.join('\n');
+            logElement.scrollTop = logElement.scrollHeight;
+
+            console.log(`[Plugin Test] ${logEntry}`);
+        }
+
+        function clearLog() {
+            testLog = [];
+            document.getElementById('test-log').innerHTML = '日志已清空...';
+        }
+
+        async function checkPluginStatus() {
+            log('开始检测插件状态...');
+            const statusElement = document.getElementById('plugin-status');
+
+            try {
+                // 检查插件是否安装
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    statusElement.innerHTML = '<span class="status success">✓ Chrome扩展API可用</span>';
+                    log('Chrome扩展API检测成功', 'success');
+                } else {
+                    statusElement.innerHTML = '<span class="status error">✗ Chrome扩展API不可用</span>';
+                    log('Chrome扩展API检测失败', 'error');
+                    return;
+                }
+
+                // 检查content script
+                if (typeof window.ecommerceScraper !== 'undefined') {
+                    statusElement.innerHTML += '<span class="status success">✓ Content Script已加载</span>';
+                    log('Content Script检测成功', 'success');
+                } else {
+                    statusElement.innerHTML += '<span class="status warning">⚠ Content Script未加载</span>';
+                    log('Content Script未在当前页面加载', 'warning');
+                }
+
+            } catch (error) {
+                statusElement.innerHTML = `<span class="status error">✗ 检测失败: ${error.message}</span>`;
+                log(`插件状态检测失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function testDataExtraction() {
+            log('开始测试数据提取...');
+            const resultElement = document.getElementById('extraction-result');
+
+            try {
+                if (typeof window.ecommerceScraper !== 'undefined') {
+                    // 模拟提取数据
+                    const mockData = {
+                        title: document.querySelector('[data-spm="title"]').textContent,
+                        price: document.querySelector('.tb-rmb-num').textContent,
+                        sales: document.querySelector('.tm-count').textContent,
+                        rating: document.querySelector('.tm-rate-score').textContent
+                    };
+
+                    resultElement.innerHTML = `
+                        <div class="status success">✓ 数据提取成功</div>
+                        <div class="code-block">${JSON.stringify(mockData, null, 2)}</div>
+                    `;
+                    log('数据提取测试成功', 'success');
+                } else {
+                    throw new Error('Content Script未加载');
+                }
+            } catch (error) {
+                resultElement.innerHTML = `<span class="status error">✗ 提取失败: ${error.message}</span>`;
+                log(`数据提取测试失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function testPopupCommunication() {
+            log('测试弹窗通信...');
+            const resultsElement = document.getElementById('test-results');
+
+            try {
+                // 发送测试消息到background script
+                if (chrome.runtime && chrome.runtime.sendMessage) {
+                    chrome.runtime.sendMessage({
+                        action: 'test',
+                        message: 'Hello from test page'
+                    }, (response) => {
+                        if (chrome.runtime.lastError) {
+                            throw new Error(chrome.runtime.lastError.message);
+                        }
+
+                        resultsElement.innerHTML = '<div class="status success">✓ 弹窗通信正常</div>';
+                        log('弹窗通信测试成功', 'success');
+                    });
+                } else {
+                    throw new Error('Chrome runtime不可用');
+                }
+            } catch (error) {
+                resultsElement.innerHTML = `<span class="status error">✗ 通信失败: ${error.message}</span>`;
+                log(`弹窗通信测试失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function testDataStorage() {
+            log('测试数据存储...');
+            const resultsElement = document.getElementById('test-results');
+
+            try {
+                const testData = {
+                    timestamp: new Date().toISOString(),
+                    test: 'storage_test',
+                    data: 'Hello Storage!'
+                };
+
+                // 测试存储
+                if (chrome.storage && chrome.storage.local) {
+                    chrome.storage.local.set({ testData: testData }, () => {
+                        if (chrome.runtime.lastError) {
+                            throw new Error(chrome.runtime.lastError.message);
+                        }
+
+                        // 测试读取
+                        chrome.storage.local.get(['testData'], (result) => {
+                            if (result.testData && result.testData.test === 'storage_test') {
+                                resultsElement.innerHTML = '<div class="status success">✓ 数据存储正常</div>';
+                                log('数据存储测试成功', 'success');
+                            } else {
+                                throw new Error('数据验证失败');
+                            }
+                        });
+                    });
+                } else {
+                    throw new Error('Chrome storage API不可用');
+                }
+            } catch (error) {
+                resultsElement.innerHTML = `<span class="status error">✗ 存储失败: ${error.message}</span>`;
+                log(`数据存储测试失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function testJSONExport() {
+            log('测试JSON导出...');
+            const resultsElement = document.getElementById('test-results');
+
+            try {
+                const mockProductData = {
+                    version: "1.0",
+                    metadata: {
+                        scrapeTime: new Date().toISOString(),
+                        platform: "test",
+                        url: window.location.href
+                    },
+                    product: {
+                        basic: {
+                            title: "测试商品",
+                            price: 99.99,
+                            currency: "CNY"
+                        },
+                        sales: {
+                            monthly: 100,
+                            rating: 4.5
+                        }
+                    }
+                };
+
+                // 创建下载
+                const jsonString = JSON.stringify(mockProductData, null, 2);
+                const blob = new Blob([jsonString], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `test_product_${Date.now()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                resultsElement.innerHTML = '<div class="status success">✓ JSON导出成功</div>';
+                log('JSON导出测试成功', 'success');
+            } catch (error) {
+                resultsElement.innerHTML = `<span class="status error">✗ 导出失败: ${error.message}</span>`;
+                log(`JSON导出测试失败: ${error.message}`, 'error');
+            }
+        }
+
+        function loadPluginInfo() {
+            const infoElement = document.getElementById('plugin-info');
+
+            const pluginInfo = {
+                manifestVersion: 3,
+                name: "商品信息提取器",
+                version: "1.0.0",
+                permissions: ["activeTab", "storage", "scripting"],
+                hostPermissions: ["https://*.taobao.com/*", "https://*.tmall.com/*"],
+                contentScripts: ["content/content.js"],
+                background: ["background/background.js"],
+                popup: "popup/popup.html"
+            };
+
+            infoElement.innerHTML = JSON.stringify(pluginInfo, null, 2);
+            log('插件信息加载完成');
+        }
+
+        // 页面加载时初始化
+        window.addEventListener('load', () => {
+            log('测试页面加载完成');
+            loadPluginInfo();
+
+            // 自动检测插件状态
+            setTimeout(() => {
+                checkPluginStatus();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

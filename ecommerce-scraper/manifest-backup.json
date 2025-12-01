@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "商品信息提取器",
+  "version": "1.0.0",
+  "description": "轻松提取淘宝、天猫等电商平台的商品信息并导出为JSON格式，方便数据整理和分析。仅用于个人学习和研究目的。",
+  "author": "Ecommerce Tools",
+
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+
+  "host_permissions": [
+    "https://*.taobao.com/*",
+    "https://*.tmall.com/*"
+  ],
+
+  "background": {
+    "service_worker": "background/background.js"
+  },
+
+  "content_scripts": [],
+
+  "action": {
+    "default_popup": "popup/working-popup.html",
+    "default_title": "商品信息提取器",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+
+  "web_accessible_resources": [
+    {
+      "resources": ["utils/*", "data/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

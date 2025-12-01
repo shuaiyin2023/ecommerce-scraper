@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电商数据抓取器</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="logo">
+                <span class="icon">🛒</span>
+                <h1>电商数据抓取器</h1>
+            </div>
+            <div class="version">v1.0.0</div>
+        </div>
+
+        <!-- 当前页面信息 -->
+        <div class="page-info">
+            <div class="status-row">
+                <span class="label">当前页面：</span>
+                <span id="platform" class="value">检测中...</span>
+                <span id="platform-status" class="status-icon"></span>
+            </div>
+            <div id="product-preview" class="product-preview" style="display: none;">
+                <div class="product-info">
+                    <div class="product-title" id="product-title">-</div>
+                    <div class="product-price" id="product-price">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="actions">
+            <button id="scrape-btn" class="btn btn-primary" disabled>
+                <span class="btn-icon">🎯</span>
+                开始抓取
+            </button>
+            <button id="view-data-btn" class="btn btn-secondary" disabled>
+                <span class="btn-icon">📁</span>
+                查看数据
+            </button>
+            <button id="settings-btn" class="btn btn-secondary">
+                <span class="btn-icon">⚙️</span>
+                设置
+            </button>
+        </div>
+
+        <!-- 进度显示 -->
+        <div id="progress-section" class="progress-section" style="display: none;">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-text" id="progress-text">准备中...</div>
+        </div>
+
+        <!-- 状态信息 -->
+        <div class="status-section">
+            <div class="status-row">
+                <span class="label">状态：</span>
+                <span id="status" class="value">准备就绪</span>
+            </div>
+            <div class="status-row">
+                <span class="label">已抓取：</span>
+                <span id="scraped-count" class="value">0 个商品</span>
+            </div>
+        </div>
+
+        <!-- 最近抓取的数据 -->
+        <div id="recent-data" class="recent-data" style="display: none;">
+            <h3>最近抓取</h3>
+            <div id="recent-list" class="recent-list"></div>
+        </div>
+    </div>
+
+    <!-- 设置面板 -->
+    <div id="settings-panel" class="settings-panel" style="display: none;">
+        <div class="panel-header">
+            <h2>设置</h2>
+            <button id="close-settings" class="close-btn">&times;</button>
+        </div>
+
+        <div class="settings-content">
+            <div class="setting-group">
+                <h3>输出格式</h3>
+                <label>
+                    <input type="radio" name="format" value="json" checked>
+                    JSON格式
+                </label>
+                <label>
+                    <input type="radio" name="format" value="csv">
+                    CSV格式
+                </label>
+            </div>
+
+            <div class="setting-group">
+                <h3>抓取字段</h3>
+                <label>
+                    <input type="checkbox" name="fields" value="basic" checked>
+                    基本信息
+                </label>
+                <label>
+                    <input type="checkbox" name="fields" value="sales" checked>
+                    销售信息
+                </label>
+                <label>
+                    <input type="checkbox" name="fields" value="images" checked>
+                    商品图片
+                </label>
+                <label>
+                    <input type="checkbox" name="fields" value="details">
+                    详细描述
+                </label>
+            </div>
+
+            <div class="setting-group">
+                <h3>文件命名</h3>
+                <select id="filename-pattern">
+                    <option value="timestamp">时间戳</option>
+                    <option value="product">商品名称</option>
+                    <option value="platform">平台名称</option>
+                </select>
+            </div>
+
+            <div class="setting-group">
+                <h3>其他选项</h3>
+                <label>
+                    <input type="checkbox" id="auto-scrape">
+                    自动抓取商品页面
+                </label>
+                <label>
+                    <input type="checkbox" id="show-notifications" checked>
+                    显示抓取通知
+                </label>
+            </div>
+        </div>
+
+        <div class="panel-footer">
+            <button id="save-settings" class="btn btn-primary">保存设置</button>
+            <button id="reset-settings" class="btn btn-secondary">重置</button>
+        </div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>

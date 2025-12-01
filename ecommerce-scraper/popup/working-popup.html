@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品信息提取器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            width: 320px;
+            min-height: 350px;
+            background: #fff;
+        }
+
+        .container {
+            padding: 16px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .logo span {
+            font-size: 24px;
+        }
+
+        .logo h1 {
+            font-size: 16px;
+            color: #2c3e50;
+        }
+
+        .status {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+            font-size: 14px;
+        }
+
+        .status.success {
+            border-left-color: #28a745;
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border: 1px solid #bbdefb;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+
+        .info-box h4 {
+            margin-bottom: 8px;
+            color: #1565c0;
+        }
+
+        .info-item {
+            margin-bottom: 4px;
+            color: #424242;
+        }
+
+        .instructions {
+            padding: 12px;
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .instructions h3 {
+            color: #856404;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .instructions ul {
+            margin-left: 16px;
+            color: #856404;
+        }
+
+        .instructions li {
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <span>🛒</span>
+                <h1>商品信息提取器</h1>
+            </div>
+        </div>
+
+        <div class="status" id="status">
+            正在检测页面...
+        </div>
+
+        <div class="info-box" id="infoBox" style="display: none;">
+            <h4>📊 页面信息</h4>
+            <div class="info-item">平台: <strong id="platformInfo">-</strong></div>
+            <div class="info-item">页面类型: <strong id="pageTypeInfo">-</strong></div>
+            <div class="info-item">URL: <strong id="urlInfo" style="font-size: 11px;">-</strong></div>
+        </div>
+
+        <button class="action-btn" id="extractBtn" disabled>
+            正在准备...
+        </button>
+
+        <div class="instructions">
+            <h3>📋 使用说明</h3>
+            <ul>
+                <li>支持淘宝、天猫所有页面</li>
+                <li>自动检测页面类型</li>
+                <li>提取商品标题、价格等信息</li>
+                <li>自动下载JSON文件</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 状态管理
+        let currentTab = null;
+        let isTaobaoPage = false;
+        let platformName = '';
+
+        // 更新状态显示
+        function updateStatus(message, type = '') {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = 'status ' + type;
+            console.log('Status updated:', message, type);
+        }
+
+        // 检测当前页面
+        async function checkCurrentPage() {
+            try {
+                console.log('开始检测页面...');
+                updateStatus('正在检测页面...', '');
+
+                // 获取当前活动标签页
+                const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+
+                if (!tabs || tabs.length === 0) {
+                    updateStatus('无法获取当前页面', 'error');
+                    return false;
+                }
+
+                currentTab = tabs[0];
+                console.log('获取到标签页:', currentTab.url);
+
+                // 检查URL
+                const url = currentTab.url;
+                if (!url || !url.startsWith('http')) {
+                    updateStatus('请先访问网页', 'error');
+                    return false;
+                }
+
+                // 检测平台
+                const hostname = new URL(url).hostname.toLowerCase();
+                isTaobaoPage = hostname.includes('taobao.com') || hostname.includes('tmall.com');
+
+                if (isTaobaoPage) {
+                    platformName = hostname.includes('taobao.com') ? '淘宝' : '天猫';
+
+                    // 更新信息面板
+                    document.getElementById('platformInfo').textContent = platformName;
+                    document.getElementById('urlInfo').textContent = url.length > 40 ? url.substring(0, 40) + '...' : url;
+
+                    // 检测页面类型
+                    let pageType = '其他页面';
+                    if (url.includes('item.taobao.com') || url.includes('detail.tmall.com')) {
+                        pageType = '商品详情页';
+                    } else if (url.includes('search') || url.includes('q=')) {
+                        pageType = '搜索结果页';
+                    } else if (url.includes('list') || url.includes('category')) {
+                        pageType = '分类列表页';
+                    } else if (url.includes('/') && (url.split('/').length <= 4 || hostname.includes('taobao.com'))) {
+                        pageType = '首页';
+                    }
+
+                    document.getElementById('pageTypeInfo').textContent = pageType;
+                    document.getElementById('infoBox').style.display = 'block';
+
+                    updateStatus(`✓ ${platformName} - ${pageType}`, 'success');
+                    document.getElementById('extractBtn').textContent = `🛒 提取${platformName}数据`;
+                    document.getElementById('extractBtn').disabled = false;
+
+                    console.log('页面检测成功:', platformName, pageType);
+                    return true;
+                } else {
+                    updateStatus('✗ 仅支持淘宝/天猫页面', 'error');
+                    document.getElementById('extractBtn').textContent = '页面不支持';
+                    document.getElementById('extractBtn').disabled = true;
+                    return false;
+                }
+            } catch (error) {
+                console.error('页面检测失败:', error);
+                updateStatus('检测失败: ' + error.message, 'error');
+                return false;
+            }
+        }
+
+        // 提取数据
+        async function extractData() {
+            if (!currentTab || !isTaobaoPage) {
+                updateStatus('请先访问淘宝/天猫页面', 'error');
+                return;
+            }
+
+            try {
+                console.log('开始提取数据...');
+                updateStatus('正在提取数据...', '');
+
+                // 创建数据提取脚本
+                const extractionScript = `
+                    (function() {
+                        console.log('数据提取脚本开始执行...');
+
+                        const url = window.location.href;
+                        const hostname = window.location.hostname;
+                        const platform = hostname.includes('taobao.com') ? '淘宝' : '天猫';
+
+                        // 检测页面类型
+                        let pageType = '其他页面';
+                        if (url.includes('item.taobao.com') || url.includes('detail.tmall.com')) {
+                            pageType = '商品详情页';
+                        } else if (url.includes('search') || url.includes('q=')) {
+                            pageType = '搜索结果页';
+                        } else if (url.includes('list') || url.includes('category')) {
+                            pageType = '分类列表页';
+                        } else if (window.location.pathname === '/') {
+                            pageType = '首页';
+                        }
+
+                        const products = [];
+
+                        if (pageType === '商品详情页') {
+                            // 提取单个商品
+                            const product = {
+                                title: '未知商品',
+                                currentPrice: 0,
+                                originalPrice: 0,
+                                url: url
+                            };
+
+                            // 提取标题
+                            const titleElements = [
+                                'h1', '.tb-main-title', '[data-spm="title"]',
+                                '.main-title', '.product-title', '.title'
+                            ];
+
+                            for (const selector of titleElements) {
+                                const element = document.querySelector(selector);
+                                if (element && element.textContent && element.textContent.trim()) {
+                                    product.title = element.textContent.trim();
+                                    break;
+                                }
+                            }
+
+                            // 提取价格
+                            const priceElements = [
+                                '.tb-rmb-num', '.notranslate', '.price-current',
+                                '.current-price', '[class*="price"]', '.price'
+                            ];
+
+                            for (const selector of priceElements) {
+                                const elements = document.querySelectorAll(selector);
+                                for (const element of elements) {
+                                    const text = element.textContent || '';
+                                    const price = parseFloat(text.replace(/[^\\d.]/g, ''));
+                                    if (!isNaN(price) && price > 0) {
+                                        product.currentPrice = price;
+                                        break;
+                                    }
+                                }
+                                if (product.currentPrice > 0) break;
+                            }
+
+                            if (product.title !== '未知商品' || product.currentPrice > 0) {
+                                products.push(product);
+                            }
+                        } else {
+                            // 提取多个商品
+                            const links = document.querySelectorAll('a[href*="item"], a[href*="detail"]');
+                            console.log('找到商品链接数量:', links.length);
+
+                            links.forEach((link, index) => {
+                                if (index >= 10) return; // 限制数量
+
+                                const product = {
+                                    title: '未知商品',
+                                    currentPrice: 0,
+                                    url: link.href
+                                };
+
+                                // 获取标题
+                                const linkText = link.textContent?.trim();
+                                if (linkText && linkText.length > 2) {
+                                    product.title = linkText;
+                                } else {
+                                    const nearbyTitle = link.closest('div, li, article')?.querySelector('h3, h4, .title, [class*="title"]');
+                                    if (nearbyTitle?.textContent?.trim()) {
+                                        product.title = nearbyTitle.textContent.trim();
+                                    }
+                                }
+
+                                // 查找价格
+                                const container = link.closest('div, li, article, [class*="item"], [class*="product"]');
+                                if (container) {
+                                    const priceElement = container.querySelector('[class*="price"], .price, .cost, .rmb, .yuan');
+                                    if (priceElement?.textContent) {
+                                        const price = parseFloat(priceElement.textContent.replace(/[^\\d.]/g, ''));
+                                        if (!isNaN(price) && price > 0) {
+                                            product.currentPrice = price;
+                                        }
+                                    }
+                                }
+
+                                if (product.title !== '未知商品' || product.currentPrice > 0) {
+                                    products.push(product);
+                                }
+                            });
+                        }
+
+                        console.log('提取到商品数量:', products.length);
+
+                        // 创建JSON数据
+                        const jsonData = {
+                            version: "2.0",
+                            metadata: {
+                                scrapeTime: new Date().toISOString(),
+                                platform: platform,
+                                url: url,
+                                pageType: pageType,
+                                totalProducts: products.length
+                            },
+                            products: products.map((product, index) => ({
+                                id: index + 1,
+                                title: product.title,
+                                price: {
+                                    current: product.currentPrice,
+                                    original: product.originalPrice,
+                                    currency: "CNY",
+                                    symbol: "¥"
+                                },
+                                url: product.url
+                            }))
+                        };
+
+                        // 下载JSON
+                        const jsonString = JSON.stringify(jsonData, null, 2);
+                        const blob = new Blob([jsonString], { type: 'application/json' });
+                        const downloadUrl = URL.createObjectURL(blob);
+
+                        const a = document.createElement('a');
+                        a.href = downloadUrl;
+                        a.download = 'products_' + new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.json';
+                        a.style.display = 'none';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(downloadUrl);
+
+                        console.log('数据提取完成:', products.length, '个商品');
+
+                        return {
+                            success: true,
+                            count: products.length,
+                            platform: platform,
+                            pageType: pageType
+                        };
+                    })();
+                `;
+
+                // 执行脚本
+                const results = await chrome.scripting.executeScript({
+                    target: { tabId: currentTab.id },
+                    function: new Function('return ' + extractionScript)()
+                });
+
+                if (results && results[0] && results[0].result) {
+                    const result = results[0].result;
+                    if (result.success) {
+                        updateStatus(`✓ 成功提取 ${result.count} 个商品！`, 'success');
+                        console.log('提取成功:', result);
+                    } else {
+                        updateStatus('✗ 数据提取失败', 'error');
+                    }
+                } else {
+                    updateStatus('✗ 提取执行失败', 'error');
+                    console.log('提取结果为空');
+                }
+
+            } catch (error) {
+                console.error('提取数据失败:', error);
+                updateStatus('✗ 提取失败: ' + error.message, 'error');
+            }
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('Popup DOM loaded');
+
+            // 绑定按钮事件
+            const extractBtn = document.getElementById('extractBtn');
+            extractBtn.addEventListener('click', extractData);
+
+            // 检测页面
+            await checkCurrentPage();
+        });
+    </script>
+</body>
+</html>

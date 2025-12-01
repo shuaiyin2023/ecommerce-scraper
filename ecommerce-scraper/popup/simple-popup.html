@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品信息提取器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            width: 320px;
+            min-height: 300px;
+            background: #fff;
+        }
+
+        .container {
+            padding: 16px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .logo span {
+            font-size: 24px;
+        }
+
+        .logo h1 {
+            font-size: 16px;
+            color: #2c3e50;
+        }
+
+        .status {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+
+        .status.success {
+            border-left-color: #28a745;
+        }
+
+        .status.error {
+            border-left-color: #dc3545;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .instructions {
+            padding: 12px;
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .instructions h3 {
+            color: #856404;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .instructions ul {
+            margin-left: 16px;
+            color: #856404;
+        }
+
+        .instructions li {
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <span>🛒</span>
+                <h1>商品信息提取器</h1>
+            </div>
+        </div>
+
+        <div class="status" id="status">
+            正在检测页面...
+        </div>
+
+        <button class="action-btn" id="extractBtn" disabled>
+            正在准备...
+        </button>
+
+        <div class="instructions">
+            <h3>📋 使用说明</h3>
+            <ul>
+                <li>访问淘宝或天猫商品页面</li>
+                <li>等待页面完全加载</li>
+                <li>点击"提取数据"按钮</li>
+                <li>JSON文件将自动下载</li>
+            </ul>
+            <p style="margin-top: 8px; font-size: 12px; color: #666;">
+                💡 如果页面右上角出现蓝色"🛒 提取数据"按钮，也可以直接点击使用
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // 检测当前标签页
+        async function checkCurrentTab() {
+            try {
+                const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+                const tab = tabs[0];
+
+                if (!tab) {
+                    updateStatus('无法获取当前页面', 'error');
+                    return false;
+                }
+
+                const url = tab.url;
+                const hostname = new URL(url).hostname;
+
+                const isTaobao = hostname.includes('taobao.com');
+                const isTmall = hostname.includes('tmall.com');
+
+                if (isTaobao || isTmall) {
+                    const platform = isTaobao ? '淘宝' : '天猫';
+                    updateStatus(`✓ 当前页面：${platform}`, 'success');
+                    document.getElementById('extractBtn').textContent = `🛒 提取${platform}数据`;
+                    document.getElementById('extractBtn').disabled = false;
+                    return true;
+                } else {
+                    updateStatus('✗ 当前页面不支持', 'error');
+                    document.getElementById('extractBtn').textContent = '页面不支持';
+                    document.getElementById('extractBtn').disabled = true;
+                    return false;
+                }
+            } catch (error) {
+                console.error('Check tab error:', error);
+                updateStatus('检测失败：' + error.message, 'error');
+                return false;
+            }
+        }
+
+        // 更新状态显示
+        function updateStatus(message, type = '') {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = 'status ' + type;
+        }
+
+        // 直接注入脚本执行数据提取
+        async function extractData() {
+            try {
+                const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+                const tab = tabs[0];
+
+                updateStatus('正在提取数据...', '');
+
+                // 注入并执行提取脚本
+                const results = await chrome.scripting.executeScript({
+                    target: { tabId: tab.id },
+                    function: () => {
+                        // 直接在页面中执行的提取函数
+                        function extractPageData() {
+                            const hostname = window.location.hostname;
+                            const platform = hostname.includes('taobao.com') ? '淘宝' : '天猫';
+
+                            const data = {
+                                platform: platform,
+                                url: window.location.href,
+                                title: document.title,
+                                timestamp: new Date().toISOString()
+                            };
+
+                            // 提取标题
+                            const titleSelectors = [
+                                '.tb-main-title',
+                                '[data-spm="title"]',
+                                'h1[data-title]',
+                                '.tb-detail-hd h1',
+                                'h1',
+                                '.main-title',
+                                '.title'
+                            ];
+
+                            for (const selector of titleSelectors) {
+                                const element = document.querySelector(selector);
+                                if (element && element.textContent.trim()) {
+                                    data.productTitle = element.textContent.trim();
+                                    break;
+                                }
+                            }
+
+                            // 如果没找到，尝试从页面标题中提取
+                            if (!data.productTitle && document.title) {
+                                const pageTitle = document.title;
+                                data.productTitle = pageTitle.replace(/-淘宝网$/, '').replace(/-天猫Tmall\.com$/, '').trim();
+                                if (data.productTitle) {
+                                    data.dataSource = '页面标题';
+                                }
+                            }
+
+                            // 提取价格
+                            const priceSelectors = [
+                                '.tb-rmb-num',
+                                '.tm-price-cur .tm-price-num',
+                                '.notranslate',
+                                '.price .tb-price-num',
+                                '.price-num',
+                                '.c-price .price-num'
+                            ];
+
+                            for (const selector of priceSelectors) {
+                                const element = document.querySelector(selector);
+                                if (element && element.textContent.trim()) {
+                                    const priceText = element.textContent.replace(/[^\d.]/g, '');
+                                    const price = parseFloat(priceText);
+                                    if (!isNaN(price) && price > 0) {
+                                        data.price = price;
+                                        break;
+                                    }
+                                }
+                            }
+
+                            // 添加页面类型检测
+                            data.pageType = detectPageType();
+
+                            return data;
+                        }
+
+                        // 检测页面类型
+                        function detectPageType() {
+                            const url = window.location.href;
+                            const pathname = window.location.pathname;
+
+                            if (url.includes('item.taobao.com') || pathname.includes('/item.htm')) {
+                                return '商品详情页';
+                            } else if (url.includes('search') || url.includes('q=')) {
+                                return '搜索结果页';
+                            } else if (url.includes('cart') || pathname.includes('/cart')) {
+                                return '购物车';
+                            } else if (url.includes('home') || pathname === '/') {
+                                return '首页';
+                            } else if (url.includes('detail.tmall.com')) {
+                                return '天猫商品详情页';
+                            } else {
+                                return '其他页面';
+                            }
+                        }
+
+                        // 创建并下载JSON文件
+                        function downloadJSON(data) {
+                            const jsonData = {
+                                version: "1.0",
+                                metadata: {
+                                    scrapeTime: new Date().toISOString(),
+                                    platform: data.platform,
+                                    url: data.url
+                                },
+                                product: {
+                                    basic: {
+                                        title: data.productTitle || '未知商品',
+                                        price: data.price || 0,
+                                        currency: "CNY",
+                                        symbol: "¥"
+                                    }
+                                }
+                            };
+
+                            const jsonString = JSON.stringify(jsonData, null, 2);
+                            const blob = new Blob([jsonString], { type: 'application/json' });
+                            const url = URL.createObjectURL(blob);
+
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `products_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`;
+                            a.style.display = 'none';
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+
+                            return { success: true, data: jsonData };
+                        }
+
+                        // 执行提取
+                        const extractedData = extractPageData();
+                        const result = downloadJSON(extractedData);
+
+                        return result;
+                    }
+                });
+
+                if (results && results[0] && results[0].result) {
+                    const result = results[0].result;
+                    if (result.success) {
+                        updateStatus('✓ 数据提取完成！文件已下载', 'success');
+                    } else {
+                        updateStatus('✗ 数据提取失败', 'error');
+                    }
+                } else {
+                    updateStatus('✗ 提取执行失败', 'error');
+                }
+
+            } catch (error) {
+                console.error('Extract error:', error);
+                updateStatus('✗ 提取失败：' + error.message, 'error');
+            }
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            checkCurrentTab();
+
+            document.getElementById('extractBtn').addEventListener('click', extractData);
+        });
+    </script>
+</body>
+</html>

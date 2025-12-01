@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- 背景 -->
+  <rect width="128" height="128" rx="20" fill="url(#grad)"/>
+  
+  <!-- 购物车图标 -->
+  <g transform="translate(32, 40)">
+    <!-- 购物车主体 -->
+    <rect x="0" y="10" width="40" height="25" fill="none" stroke="white" stroke-width="3" rx="2"/>
+    
+    <!-- 购物车手柄 -->
+    <path d="M 0 15 Q -8 15 -8 8" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>
+    
+    <!-- 数据点 -->
+    <circle cx="50" cy="5" r="3" fill="white"/>
+    <circle cx="50" cy="15" r="3" fill="white"/>
+    <circle cx="50" cy="25" r="3" fill="white"/>
+    
+    <!-- JSON文字 -->
+    <text x="20" y="50" font-family="Arial" font-size="8" font-weight="bold" fill="white" text-anchor="middle">JSON</text>
+  </g>
+</svg>

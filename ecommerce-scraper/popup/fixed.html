@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品信息提取器 - 修复版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            width: 320px;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .status {
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 14px;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .info {
+            background: #e8f5e8;
+            padding: 12px;
+            border-radius: 5px;
+            font-size: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid #28a745;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>🛒 商品信息提取器</h2>
+    </div>
+
+    <div class="status" id="status">正在检测页面...</div>
+
+    <button class="btn" id="extractBtn" disabled>正在准备...</button>
+
+    <div class="info">
+        <strong>✨ 修复版本特性</strong><br>
+        • 智能识别商品标题和价格<br>
+        • 从商品信息中提取"到手价"<br>
+        • 支持销量信息提取<br>
+        • 优化AI搜索页面支持
+    </div>
+
+    <script src="fixed.js"></script>
+</body>
+</html>
